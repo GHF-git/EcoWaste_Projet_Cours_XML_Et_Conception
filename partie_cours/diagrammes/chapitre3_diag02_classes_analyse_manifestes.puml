@@ -1,0 +1,234 @@
+@startuml classes_analyse_manifestes
+title Diagramme de Classes d'Analyse Manifestes\nEcoWaste Manager
+
+' Configuration
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 10
+skinparam classFontSize 11
+skinparam stereotypeCBackgroundColor<<entity>> #E8F5E9
+skinparam stereotypeCBackgroundColor<<control>> #FFF3E0
+skinparam stereotypeCBackgroundColor<<boundary>> #E3F2FD
+
+' ==========================================
+' CLASSES ENTITY (Entités métier)
+' ==========================================
+
+class WasteContainer <<entity>> {
+  +id : String
+  +latitude : double
+  +longitude : double
+  +type : WasteType
+  +fillLevel : double
+  +capacity : double
+  +municipality : String
+}
+
+class Route <<entity>> {
+  +id : String
+  +assignedVehicleId : String
+  +status : RouteStatus
+  +startTime : LocalDateTime
+  +estimatedDuration : int
+  +municipality : String
+}
+
+class RouteStop <<entity>> {
+  +containerId : String
+  +latitude : double
+  +longitude : double
+  +completed : boolean
+}
+
+class Vehicle <<entity>> {
+  +id : String
+  +name : String
+  +type : VehicleType
+  +capacity : double
+  +status : VehicleStatus
+  +municipality : String
+}
+
+class Employee <<entity>> {
+  +id : String
+  +name : String
+  +role : EmployeeRole
+  +status : EmployeeStatus
+  +municipality : String
+}
+
+class Report <<entity>> {
+  +id : String
+  +type : ReportType
+  +description : String
+  +status : ReportStatus
+  +municipality : String
+}
+
+class MunicipalitySettings <<entity>> {
+  +id : String
+  +centerLatitude : double
+  +centerLongitude : double
+  +radiusKm : double
+  +municipality : String
+}
+
+' ==========================================
+' CLASSES CONTROL (Logique métier)
+' ==========================================
+
+class GestionnaireAuthentification <<control>> {
+  +authentifier(username, password)
+  +validerCredentials(username, password)
+  +identifierRole(username)
+}
+
+class GestionnaireConteneurs <<control>> {
+  +listerConteneurs(municipality)
+  +creerConteneur(container)
+  +modifierConteneur(id, container)
+  +supprimerConteneur(id)
+}
+
+class OptimisateurTournees <<control>> {
+  +creerTourneeManuelle(vehicleId, containerIds, employeeIds)
+  +calculerDistance(lat1, lon1, lat2, lon2)
+  +calculerDuree(distance, nbContainers)
+  +validerCapacite(vehicleId, containerIds)
+}
+
+class GenerateurRecommandations <<control>> {
+  +genererRecommandations(municipality)
+  +identifierConteneursUrgents(municipality)
+  +appliquerAlgorithmeBinPacking(containers, vehicles)
+}
+
+class MoteurSimulation <<control>> {
+  +demarrerSimulation(speed)
+  +pauseSimulation()
+  +avancerTemps()
+  +mettreAJourRemplissage()
+}
+
+class GestionnaireSignalements <<control>> {
+  +creerSignalement(report)
+  +approuverSignalement(id)
+  +rejeterSignalement(id)
+}
+
+' ==========================================
+' CLASSES BOUNDARY (Interfaces)
+' ==========================================
+
+class InterfaceConnexion <<boundary>> {
+  +afficherFormulaire()
+  +envoyerCredentials()
+  +afficherErreur(message)
+}
+
+class InterfaceGestionConteneurs <<boundary>> {
+  +afficherListe()
+  +afficherFormulaireAjout()
+  +envoyerCreation(container)
+}
+
+class InterfaceCreationTournee <<boundary>> {
+  +afficherCarteSelection()
+  +afficherListeVehicules()
+  +envoyerCreationTournee()
+}
+
+class PanneauControleSimulation <<boundary>> {
+  +demarrer(speed)
+  +pause()
+  +changerVitesse(speed)
+}
+
+class TableauBordChauffeur <<boundary>> {
+  +afficherTourneeActive()
+  +afficherItineraire()
+  +afficherProgression()
+}
+
+class CartePublique <<boundary>> {
+  +afficherCarte()
+  +afficherMarqueurs()
+  +filtrerParType(type)
+}
+
+class FormulaireSignalement <<boundary>> {
+  +afficherFormulaire()
+  +validerSaisie()
+  +envoyerSignalement()
+}
+
+' ==========================================
+' RELATIONS : Boundary --> Control
+' ==========================================
+
+InterfaceConnexion --> GestionnaireAuthentification : utilise
+InterfaceGestionConteneurs --> GestionnaireConteneurs : utilise
+InterfaceCreationTournee --> OptimisateurTournees : utilise
+PanneauControleSimulation --> MoteurSimulation : utilise
+FormulaireSignalement --> GestionnaireSignalements : utilise
+
+' ==========================================
+' RELATIONS : Control --> Entity
+' ==========================================
+
+GestionnaireAuthentification --> Employee : vérifie
+GestionnaireConteneurs --> WasteContainer : gère
+GestionnaireSignalements --> Report : gère
+
+OptimisateurTournees --> Route : crée
+OptimisateurTournees ..> WasteContainer : lit
+OptimisateurTournees ..> Vehicle : lit
+OptimisateurTournees ..> Employee : lit
+
+GenerateurRecommandations --> Route : génère
+GenerateurRecommandations ..> WasteContainer : analyse
+
+MoteurSimulation ..> WasteContainer : met à jour
+MoteurSimulation ..> Route : vérifie progression
+
+' ==========================================
+' RELATIONS : Boundary --> Entity (lecture seule)
+' ==========================================
+
+TableauBordChauffeur ..> Route : lit
+CartePublique ..> WasteContainer : lit
+
+' ==========================================
+' RELATIONS : Entre Entity
+' ==========================================
+
+Route *-- RouteStop : contient
+Route --> WasteContainer : collecte
+Route --> Vehicle : utilise
+Route --> Employee : assigne
+WasteContainer --> MunicipalitySettings : situé dans
+
+' ==========================================
+' NOTE
+' ==========================================
+
+note as N1
+  **Règles de Jacobson respectées :**
+  Acteurs → Boundary → Control → Entity
+  
+  Entity : Données persistantes (XML/JAXB)
+  Control : Logique métier
+  Boundary : Interfaces utilisateur / API
+end note
+
+' ==========================================
+' LÉGENDE
+' ==========================================
+
+legend bottom
+  |= Stéréotype |= Couleur |= Rôle |
+  | <<entity>> | <#E8F5E9> | Données métier persistantes |
+  | <<control>> | <#FFF3E0> | Logique métier, coordination |
+  | <<boundary>> | <#E3F2FD> | Interface avec acteurs |
+end legend
+
+@enduml

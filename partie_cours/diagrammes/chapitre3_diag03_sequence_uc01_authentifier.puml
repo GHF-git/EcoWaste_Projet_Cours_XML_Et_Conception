@@ -1,0 +1,110 @@
+@startuml sequence_uc01_authentifier
+title Diagramme de Séquence - UC01 S'authentifier\n(Scénario Nominal)
+
+' Configuration
+skinparam sequenceMessageAlign center
+skinparam defaultFontSize 11
+skinparam participantPadding 10
+skinparam boxPadding 5
+
+' Participants
+actor "Utilisateur\n(Gestionnaire)" as User
+boundary "InterfaceConnexion\n<<boundary>>" as UI #E3F2FD
+control "GestionnaireAuthentification\n<<control>>" as Auth #FFF3E0
+control "ValidateurCredentials\n<<control>>" as Validator #FFF3E0
+entity "EmployeeRepository\n<<entity>>" as Repo #E8F5E9
+entity "Employee\n<<entity>>" as Emp #E8F5E9
+entity "Session\n<<entity>>" as Session #E8F5E9
+
+note over User, Session
+  **Scénario Nominal - Authentification Réussie**
+  Credentials : manager / admin
+end note
+
+== Phase 1 : Affichage du Formulaire ==
+
+User -> UI : 1: accès à /login
+activate UI
+UI -> UI : 2: afficherFormulaire()
+UI --> User : 3: formulaire affiché\n(username, password, bouton)
+deactivate UI
+
+== Phase 2 : Saisie des Credentials ==
+
+User -> UI : 4: saisit username = "manager"
+User -> UI : 5: saisit password = "admin"
+User -> UI : 6: clic "Se connecter"
+activate UI
+UI -> UI : 7: validerFormat()\n[champs non vides ✓]
+
+== Phase 3 : Authentification ==
+
+UI -> Auth : 8: authentifier("manager", "admin")
+activate Auth
+
+Auth -> Validator : 9: valider("manager", "admin")
+activate Validator
+
+Validator -> Repo : 10: findAll()
+activate Repo
+Repo -> Repo : 11: chargerDepuisXML()\n[employees.xml]
+Repo --> Validator : 12: List<Employee>
+deactivate Repo
+
+Validator -> Validator : 13: rechercherCorrespondance\n("manager", "admin")
+
+alt Credentials Valides
+    Validator --> Auth : 14: true
+    deactivate Validator
+    
+    == Phase 4 : Identification du Rôle ==
+    
+    Auth -> Auth : 15: identifierRole("manager")\n→ role = "manager"
+    
+    == Phase 5 : Création de Session ==
+    
+    Auth -> Session : 16: new Session("manager", "manager", now())
+    activate Session
+    Session --> Auth : 17: session créée
+    deactivate Session
+    
+    Auth -> Auth : 18: stockerSession(session)\n[localStorage]
+    
+    == Phase 6 : Notification et Redirection ==
+    
+    Auth --> UI : 19: AuthResult(succès, role="manager")
+    deactivate Auth
+    
+    UI -> UI : 20: redirigerSelonRole("manager")
+    
+    UI --> User : 21: afficher Dashboard\n/manager/dashboard
+    deactivate UI
+
+else Credentials Invalides
+    Validator --> Auth : 14a: false
+    deactivate Validator
+    
+    Auth --> UI : 19a: AuthResult(échec,\n"Identifiants incorrects")
+    deactivate Auth
+    
+    UI -> UI : 20a: afficherErreur()
+    
+    UI --> User : 21a: message d'erreur affiché
+    deactivate UI
+    
+    note over User, UI
+      L'utilisateur peut ressaisir ses credentials
+    end note
+
+end
+
+== Fin UC01 ==
+
+note over User, Session
+  **Post-conditions (succès) :**
+  • Session créée dans localStorage
+  • Utilisateur redirigé vers son portail
+  • Rôle déterminé : manager | driver | citizen
+end note
+
+@enduml

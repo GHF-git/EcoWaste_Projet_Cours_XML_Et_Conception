@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ns2:data xmlns:ns2="http://ecowaste.manager/schema">
+    <route>
+        <id>877a6850-2855-4a46-8dbf-0f15ec471b59</id>
+        <assignedVehicleId>ea9035d6-7077-4d76-9c0d-756c4489ab5d</assignedVehicleId>
+        <containerIds>
+            <containerId>e0e0ca0e-03a4-4645-a506-80087447acb2</containerId>
+        </containerIds>
+        <co2Saved>0.0</co2Saved>
+        <status>COMPLETED</status>
+        <startTime>2025-12-10T16:01</startTime>
+        <completedTime>2025-12-10T16:19</completedTime>
+        <scheduledStartTime>2025-12-10T16:00:00</scheduledStartTime>
+        <estimatedDuration>16</estimatedDuration>
+        <co2Emitted>0.8760585240308345</co2Emitted>
+        <currentStopIndex>1</currentStopIndex>
+        <assignedEmployeeIds>
+            <employeeId>2093c5c1-cd17-4167-8dbb-302692c70236</employeeId>
+            <employeeId>eb2da379-0aa4-40fc-b678-4cad6daed705</employeeId>
+        </assignedEmployeeIds>
+        <routeStops>
+            <stop>
+                <containerId>e0e0ca0e-03a4-4645-a506-80087447acb2</containerId>
+                <latitude>36.831</latitude>
+                <longitude>10.232</longitude>
+                <estimatedArrival>2025-12-10T16:11</estimatedArrival>
+                <actualArrival>2025-12-10T16:11</actualArrival>
+                <completed>true</completed>
+            </stop>
+        </routeStops>
+        <municipality>Tunis</municipality>
+    </route>
+</ns2:data>

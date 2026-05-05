@@ -1,0 +1,69 @@
+@startuml uc_global_sans_packages
+!theme plain
+skinparam actorStyle awesome
+skinparam usecase {
+    BackgroundColor WhiteSmoke
+    BorderColor DarkSlateGray
+}
+
+title Diagramme de Cas d'Utilisation Global - EcoWaste Manager\n(Version Pure sans Packages)
+
+' === ACTEURS ===
+actor "Administrateur" as Admin
+actor "Chauffeur" as Driver
+actor "Citoyen" as Citizen
+
+' === CAS D'UTILISATION ===
+usecase "UC01: S'authentifier" as UC01
+usecase "UC02: Gérer les conteneurs" as UC02
+usecase "UC03: Créer une tournée manuelle" as UC03
+usecase "UC04: Créer une tournée optimisée" as UC04
+usecase "UC05: Gérer les véhicules" as UC05
+usecase "UC06: Gérer les employés" as UC06
+usecase "UC07: Consulter le tableau de bord" as UC07
+usecase "UC08: Traiter les signalements" as UC08
+usecase "UC09: Gérer les paramètres" as UC09
+usecase "UC10: Exporter/Importer données" as UC10
+usecase "UC11: Consulter tournées assignées" as UC11
+usecase "UC12: Visualiser l'itinéraire" as UC12
+usecase "UC13: Signaler un problème (employé)" as UC13
+usecase "UC14: Consulter l'historique" as UC14
+usecase "UC15: Signaler problème conteneur" as UC15
+usecase "UC16: Demander nouveau conteneur" as UC16
+usecase "UC17: Consulter conteneurs proches" as UC17
+usecase "UC18: Accéder à la communauté" as UC18
+
+' === RELATIONS ADMIN ===
+Admin --> UC01
+Admin --> UC02
+Admin --> UC03
+Admin --> UC04
+Admin --> UC05
+Admin --> UC06
+Admin --> UC07
+Admin --> UC08
+Admin --> UC09
+Admin --> UC10
+
+' === RELATIONS CHAUFFEUR ===
+Driver --> UC01
+Driver --> UC11
+Driver --> UC12
+Driver --> UC13
+Driver --> UC14
+
+' === RELATIONS CITOYEN ===
+Citizen --> UC15
+Citizen --> UC16
+Citizen --> UC17
+Citizen --> UC18
+
+' === RELATIONS INCLUDE ===
+UC03 ..> UC02 : <<include>>
+UC04 ..> UC02 : <<include>>
+UC03 ..> UC05 : <<include>>
+UC04 ..> UC05 : <<include>>
+UC03 ..> UC06 : <<include>>
+UC04 ..> UC06 : <<include>>
+
+@enduml

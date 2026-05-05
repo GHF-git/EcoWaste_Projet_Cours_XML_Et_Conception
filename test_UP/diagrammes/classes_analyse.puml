@@ -1,0 +1,110 @@
+@startuml classes_analyse
+!theme plain
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+title Diagramme de Classes d'Analyse - EcoWaste Manager
+
+' === ENTITÉS ===
+package "Entités" {
+    class Route <<entity>> {
+        - id: String
+        - assignedVehicleId: String
+        - containerIds: List<String>
+        - assignedEmployeeIds: List<String>
+        - status: String
+        - scheduledStartTime: String
+        - startTime: String
+        - completedTime: String
+        - estimatedDuration: long
+        - co2Saved: double
+        - co2Emitted: double
+        - currentStopIndex: int
+        - municipality: String
+        + getStatus(): String
+        + setStatus(status: String): void
+    }
+
+    class RouteStop <<entity>> {
+        - containerId: String
+        - latitude: double
+        - longitude: double
+        - estimatedArrival: String
+        - actualArrival: String
+        - completed: boolean
+    }
+
+    class WasteContainer <<entity>> {
+        - id: String
+        - latitude: double
+        - longitude: double
+        - type: WasteType
+        - fillLevel: double
+        - fillRate: double
+        - capacity: double
+        - lastCollection: String
+        - municipality: String
+    }
+
+    class Vehicle <<entity>> {
+        - id: String
+        - plateNumber: String
+        - status: VehicleStatus
+        - capacity: double
+        - co2EmissionRate: double
+        - municipality: String
+    }
+
+    class Employee <<entity>> {
+        - id: String
+        - name: String
+        - role: String
+        - status: String
+        - email: String
+        - phone: String
+        - password: String
+        - municipality: String
+    }
+
+    class Admin <<entity>> {
+        - id: String
+        - username: String
+        - password: String
+        - municipality: String
+        - email: String
+    }
+
+    class Report <<entity>> {
+        - id: String
+        - type: String
+        - status: String
+        - description: String
+        - timestamp: String
+        - latitude: double
+        - longitude: double
+        - targetId: String
+    }
+
+    enum WasteType {
+        ORGANIC
+        PLASTIC
+        GLASS
+        GENERAL
+    }
+
+    enum VehicleStatus {
+        AVAILABLE
+        IN_USE
+        MAINTENANCE
+    }
+}
+
+' === RELATIONS ===
+Route "1" *-- "0..*" RouteStop : contient >
+Route "0..*" --> "1" Vehicle : utilise >
+Route "0..*" --> "2" Employee : assigne >
+Route "0..*" --> "1..*" WasteContainer : collecte >
+WasteContainer --> WasteType
+Vehicle --> VehicleStatus
+
+@enduml

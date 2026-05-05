@@ -1,0 +1,229 @@
+@startuml activites_creer_tournee
+title Diagramme d'Activités\nCréation de Tournée Manuelle (UC06)
+
+' Configuration
+skinparam ActivityFontSize 11
+skinparam PartitionFontSize 12
+skinparam defaultFontSize 10
+skinparam ActivityBackgroundColor #E8F5E9
+skinparam ActivityBorderColor #2E7D32
+skinparam PartitionBackgroundColor #F5F5F5
+
+|#E3F2FD|Frontend - InterfaceCreationTournee|
+|#FFF3E0|Backend - OptimisateurTournees|
+
+' ==========================================
+' DÉBUT
+' ==========================================
+
+|Frontend - InterfaceCreationTournee|
+start
+:Gestionnaire accède à\n**/manager/routes**;
+
+:Système charge données initiales :
+• Conteneurs (GET /api/containers)
+• Véhicules disponibles
+• Employés disponibles;
+
+:Afficher carte interactive\navec marqueurs conteneurs;
+
+' ==========================================
+' SÉLECTION CONTENEURS
+' ==========================================
+
+:Gestionnaire sélectionne\nconteneurs sur la carte;
+note right
+  Clic sur marqueurs
+  (sélection multiple)
+end note
+
+if (Au moins 1 conteneur\nsélectionné ?) then (non)
+  #FFCDD2:Afficher erreur :\n"Sélectionner au moins\n1 conteneur";
+  stop
+else (oui)
+endif
+
+' ==========================================
+' SÉLECTION VÉHICULE
+' ==========================================
+
+:Gestionnaire sélectionne\nvéhicule dans dropdown;
+
+if (Véhicule disponible ?) then (non)
+  #FFCDD2:Afficher erreur :\n"Véhicule non disponible"\nRecharger liste véhicules;
+  stop
+else (oui)
+endif
+
+' ==========================================
+' SÉLECTION EMPLOYÉS
+' ==========================================
+
+:Gestionnaire sélectionne\nemployés (multi-select);
+
+if (Employés disponibles ?) then (non)
+  #FFCDD2:Afficher erreur :\n"Employés indisponibles :\n[noms]";
+  stop
+else (oui)
+endif
+
+' ==========================================
+' VALIDATION CAPACITÉ
+' ==========================================
+
+:Système calcule poids total\nΣ (fillLevel × capacity / 100);
+
+if (Poids ≤ Capacité véhicule ?) then (non)
+  #FFCDD2:Afficher erreur :\n"Capacité dépassée\n(X kg > Y kg)"\nIndicateur rouge;
+  stop
+else (oui)
+  :Afficher indicateur vert\n"Capacité OK";
+endif
+
+' ==========================================
+' CONFIRMATION
+' ==========================================
+
+:Gestionnaire clique\n**"Confirmer et Créer"**;
+
+:Envoyer requête\nPOST /api/routes/manual;
+
+' ==========================================
+' BACKEND - OPTIMISEUR
+' ==========================================
+
+|Backend - OptimisateurTournees|
+
+partition "Validation Finale" {
+  :Valider disponibilité véhicule\n(état actuel);
+  
+  if (Véhicule toujours\ndisponible ?) then (non)
+    #FFCDD2:Retourner HTTP 400\n"Véhicule déjà assigné";
+    |Frontend - InterfaceCreationTournee|
+    :Afficher erreur\nconcurrence;
+    stop
+  else (oui)
+  endif
+  
+  |Backend - OptimisateurTournees|
+  :Valider disponibilité employés\n(état actuel);
+  
+  if (Tous employés\ndisponibles ?) then (non)
+    #FFCDD2:Retourner HTTP 400\n"Employés indisponibles";
+    |Frontend - InterfaceCreationTournee|
+    :Afficher erreur\nemployés;
+    stop
+  else (oui)
+  endif
+}
+
+|Backend - OptimisateurTournees|
+
+' ==========================================
+' CALCUL ITINÉRAIRE
+' ==========================================
+
+partition "Calcul Itinéraire Optimisé" {
+  :Initialiser position = DEPOT\n(36.8065, 10.1815);
+  
+  :Initialiser temps = simTime;
+  
+  while (Pour chaque conteneur sélectionné) is (suivant)
+    :Calculer distance\n(formule Haversine);
+    note right
+      d = R × arccos(...)
+      R = 6371 km
+    end note
+    
+    :Estimer temps trajet\n= distance × 2 min/km;
+    
+    :Ajouter temps collecte\n= 5 minutes;
+    
+    :Créer **RouteStop**\n(containerId, lat, lon, estimatedArrival);
+    
+    :Mettre à jour position actuelle;
+  endwhile (terminé)
+  
+  :Calculer durée totale\n(minutes);
+  
+  :Calculer CO2 économisé\n= nbContainers × 0.5 kg;
+}
+
+' ==========================================
+' CRÉATION ROUTE
+' ==========================================
+
+partition "Création Entité Route" {
+  :Générer UUID pour Route;
+  
+  :Créer Route avec :
+  • assignedVehicleId
+  • containerIds
+  • assignedEmployeeIds
+  • status = ACTIVE
+  • estimatedDuration
+  • co2Saved
+  • routeStops;
+}
+
+' ==========================================
+' VERROUILLAGE RESSOURCES
+' ==========================================
+
+partition "Verrouillage Ressources\n(Transaction)" {
+  fork
+    :Verrouiller véhicule\nvehicle.status = **ON_ROUTE**;
+    :Sauvegarder véhicule\n(vehicles.xml);
+  fork again
+    :Verrouiller employés\nemployees.status = **BUSY**;
+    :Sauvegarder employés\n(employees.xml);
+  end fork
+}
+
+' ==========================================
+' PERSISTANCE
+' ==========================================
+
+partition "Persistance XML" {
+  :Marshaller Route → XML;
+  :Écrire dans **routes.xml**;
+  :Retourner Route sauvegardée;
+}
+
+' ==========================================
+' CONFIRMATION FINALE
+' ==========================================
+
+|Frontend - InterfaceCreationTournee|
+
+:Recevoir réponse\nHTTP 201 Created;
+
+#C8E6C9:Afficher message succès :\n**"Tournée créée avec succès !"**;
+
+:Afficher détails :
+• Durée estimée : X min
+• Distance totale : Y km
+• CO2 économisé : Z kg
+• Nombre d'arrêts : N;
+
+:Rediriger vers onglet\n**"Tournées Actives"**;
+
+stop
+
+' ==========================================
+' NOTE GLOBALE
+' ==========================================
+
+legend bottom
+  **Procédure fonctionnelle avec validation en cascade**
+  
+  |= Phase |= Validation |= Acteur |
+  | 1. Sélection | ≥ 1 conteneur | Frontend |
+  | 2. Véhicule | status = AVAILABLE | Frontend |
+  | 3. Employés | status = AVAILABLE | Frontend |
+  | 4. Capacité | poids ≤ capacity | Frontend |
+  | 5. Concurrence | Revalidation finale | Backend |
+  | 6. Transaction | Verrouillage atomique | Backend |
+end legend
+
+@enduml

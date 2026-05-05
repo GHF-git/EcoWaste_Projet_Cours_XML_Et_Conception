@@ -1,0 +1,79 @@
+@startuml etat_conteneur
+!theme plain
+
+title Diagramme d'États - Cycle de Vie d'un Conteneur
+
+[*] --> Vide : création
+
+state Vide {
+    [*] --> Initial
+    Initial : fillLevel = 0%
+    Initial : Prêt à recevoir des déchets
+}
+
+Vide --> EnRemplissage : dépôtDéchets()\n[simulation tick]
+
+state EnRemplissage {
+    [*] --> NiveauBas
+    NiveauBas : fillLevel < 50%
+    NiveauBas : Couleur: Vert
+    
+    NiveauBas --> NiveauMoyen : remplir()\n[fillLevel >= 50%]
+    
+    state NiveauMoyen {
+        [*] --> Attention
+        Attention : 50% <= fillLevel < 80%
+        Attention : Couleur: Jaune/Orange
+        Attention : Éligible pour collecte
+    }
+    
+    NiveauMoyen --> NiveauUrgent : remplir()\n[fillLevel >= 80%]
+    
+    state NiveauUrgent {
+        [*] --> Critique
+        Critique : fillLevel >= 80%
+        Critique : Couleur: Rouge
+        Critique : Priorité haute pour collecte
+    }
+    
+    NiveauUrgent --> Plein : remplir()\n[fillLevel >= 100%]
+}
+
+state Plein {
+    [*] --> Debordement
+    Debordement : fillLevel = 100%
+    Debordement : Nécessite collecte immédiate
+}
+note right of Plein
+  Le niveau ne dépasse jamais 100%
+  (contrainte système)
+end note
+
+EnRemplissage --> AssigneATournee : assignerRoute(routeId)
+Plein --> AssigneATournee : assignerRoute(routeId)
+
+state AssigneATournee {
+    [*] --> EnAttente
+    EnAttente : Route planifiée ou en cours
+    EnAttente : Ne peut être supprimé
+}
+
+AssigneATournee --> EnCollecte : arrivéeVéhicule()
+
+state EnCollecte {
+    [*] --> Vidage
+    Vidage : Véhicule sur place
+    Vidage : Durée: 5 minutes
+}
+
+EnCollecte --> Vide : collecteTerminée()
+note bottom of EnCollecte
+  - fillLevel → 0
+  - lastCollection → now
+  - RouteStop.completed → true
+end note
+
+' Transitions alternatives
+NiveauMoyen --> AssigneATournee : assignerRoute()
+
+@enduml

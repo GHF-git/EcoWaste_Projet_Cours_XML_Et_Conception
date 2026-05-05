@@ -1,0 +1,128 @@
+@startuml uc_global_simple
+title Diagramme de Cas d'Utilisation Global\nEcoWaste Manager
+
+' Configuration
+left to right direction
+skinparam actorStyle awesome
+skinparam usecaseFontSize 11
+skinparam defaultFontSize 11
+
+' ==========================================
+' ACTEURS
+' ==========================================
+actor "Gestionnaire" as Manager #LightBlue
+actor "Chauffeur" as Driver #LightGreen
+actor "Citoyen" as Citizen #LightYellow
+
+' ==========================================
+' CAS D'UTILISATION - GESTIONNAIRE
+' ==========================================
+usecase "UC01: S'authentifier" as UC01 #FFEEAA
+usecase "UC02: Consulter tableau de bord" as UC02
+usecase "UC03: Gérer conteneurs" as UC03
+usecase "UC04: Gérer véhicules" as UC04
+usecase "UC05: Gérer employés" as UC05
+usecase "UC06: Créer tournée manuelle" as UC06
+usecase "UC07: Consulter recommandations" as UC07
+usecase "UC08: Gérer tournées" as UC08
+usecase "UC09: Consulter historique collectes" as UC09
+usecase "UC10: Consulter statistiques" as UC10
+usecase "UC11: Gérer signalements" as UC11
+usecase "UC12: Configurer paramètres" as UC12
+usecase "UC13: Importer données XML" as UC13
+usecase "UC14: Exporter données XML" as UC14
+usecase "UC15: Contrôler simulation" as UC15
+
+' ==========================================
+' CAS D'UTILISATION - CHAUFFEUR
+' ==========================================
+usecase "UC16: S'authentifier (employé)" as UC16 #FFEEAA
+usecase "UC17: Consulter tournées assignées" as UC17
+usecase "UC18: Suivre progression tournée" as UC18
+usecase "UC19: Consulter historique perso" as UC19
+
+' ==========================================
+' CAS D'UTILISATION - CITOYEN
+' ==========================================
+usecase "UC20: Consulter carte conteneurs" as UC20
+usecase "UC21: Signaler débordement" as UC21
+usecase "UC22: Signaler dysfonctionnement" as UC22
+usecase "UC23: Demander nouveau conteneur" as UC23
+usecase "UC24: Consulter ses signalements" as UC24
+usecase "UC25: Consulter stats communautaires" as UC25
+
+' ==========================================
+' RELATIONS ACTEUR - UC (GESTIONNAIRE)
+' ==========================================
+Manager --> UC01
+Manager --> UC02
+Manager --> UC03
+Manager --> UC04
+Manager --> UC05
+Manager --> UC06
+Manager --> UC07
+Manager --> UC08
+Manager --> UC09
+Manager --> UC10
+Manager --> UC11
+Manager --> UC12
+Manager --> UC13
+Manager --> UC14
+Manager --> UC15
+
+' ==========================================
+' RELATIONS ACTEUR - UC (CHAUFFEUR)
+' ==========================================
+Driver --> UC16
+Driver --> UC17
+Driver --> UC18
+Driver --> UC19
+
+' ==========================================
+' RELATIONS ACTEUR - UC (CITOYEN)
+' ==========================================
+Citizen --> UC20
+Citizen --> UC21
+Citizen --> UC22
+Citizen --> UC23
+Citizen --> UC24
+Citizen --> UC25
+
+' ==========================================
+' RELATIONS INCLUDE
+' ==========================================
+UC02 .> UC01 : <<include>>
+UC03 .> UC01 : <<include>>
+UC04 .> UC01 : <<include>>
+UC05 .> UC01 : <<include>>
+UC06 .> UC01 : <<include>>
+UC08 .> UC01 : <<include>>
+UC11 .> UC01 : <<include>>
+
+UC17 .> UC16 : <<include>>
+UC18 .> UC16 : <<include>>
+UC19 .> UC16 : <<include>>
+
+' ==========================================
+' RELATIONS EXTEND
+' ==========================================
+UC14 .> UC03 : <<extend>>
+UC14 .> UC04 : <<extend>>
+UC14 .> UC05 : <<extend>>
+
+UC22 .> UC21 : <<extend>>
+
+' ==========================================
+' NOTE
+' ==========================================
+note right of UC01
+  Authentification obligatoire
+  pour accéder au portail Manager
+end note
+
+note right of UC20
+  Accès public
+  sans authentification
+end note
+
+@enduml

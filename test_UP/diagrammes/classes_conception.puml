@@ -1,0 +1,232 @@
+@startuml classes_conception
+!theme plain
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+title Diagramme de Classes de Conception - EcoWaste Manager
+
+' === COUCHE MODÈLE ===
+package "Model" #LightYellow {
+    
+    class Route <<@XmlRootElement>> {
+        - id: String
+        - assignedVehicleId: String
+        - containerIds: List<String>
+        - assignedEmployeeIds: List<String>
+        - status: String
+        - scheduledStartTime: String
+        - startTime: String
+        - completedTime: String
+        - estimatedDuration: long
+        - co2Saved: double
+        - co2Emitted: double
+        - currentStopIndex: int
+        - routeStops: List<RouteStop>
+        - municipality: String
+        --
+        + getId(): String
+        + setId(id: String): void
+        + getStatus(): String
+        + setStatus(status: String): void
+        + getRouteStops(): List<RouteStop>
+        + setRouteStops(stops: List<RouteStop>): void
+    }
+
+    class RouteStop <<@XmlRootElement>> {
+        - containerId: String
+        - latitude: double
+        - longitude: double
+        - estimatedArrival: String
+        - actualArrival: String
+        - completed: boolean
+    }
+
+    class WasteContainer <<@XmlRootElement>> {
+        - id: String
+        - latitude: double
+        - longitude: double
+        - type: WasteType
+        - fillLevel: double
+        - fillRate: double
+        - capacity: double
+        - lastCollection: String
+        - municipality: String
+    }
+
+    class Vehicle <<@XmlRootElement>> {
+        - id: String
+        - plateNumber: String
+        - status: VehicleStatus
+        - capacity: double
+        - co2EmissionRate: double
+        - municipality: String
+    }
+
+    class Employee <<@XmlRootElement>> {
+        - id: String
+        - name: String
+        - role: String
+        - status: String
+        - email: String
+        - phone: String
+        - password: String
+        - municipality: String
+    }
+
+    class Admin <<@XmlRootElement>> {
+        - id: String
+        - username: String
+        - password: String
+        - municipality: String
+        - email: String
+    }
+
+    class Report <<@XmlRootElement>> {
+        - id: String
+        - type: String
+        - status: String
+        - description: String
+        - timestamp: String
+        - latitude: double
+        - longitude: double
+        - targetId: String
+    }
+
+    enum WasteType {
+        ORGANIC
+        PLASTIC
+        GLASS
+        GENERAL
+    }
+
+    enum VehicleStatus {
+        AVAILABLE
+        IN_USE
+        MAINTENANCE
+    }
+}
+
+' === COUCHE REPOSITORY ===
+package "Repository" #LightBlue {
+    
+    interface JAXBRepository<T> {
+        + findAll(): List<T>
+        + findById(id: String): Optional<T>
+        + save(entity: T): T
+        + delete(id: String): void
+    }
+
+    class RouteRepository {
+        - xmlFilePath: String
+        + findByStatus(status: String): List<Route>
+        + findByMunicipality(mun: String): List<Route>
+    }
+
+    class ContainerRepository {
+        + findByMunicipality(mun: String): List<WasteContainer>
+        + findByFillLevelGreaterThan(level: double): List<WasteContainer>
+    }
+
+    class VehicleRepository {
+        + findAvailable(): List<Vehicle>
+    }
+
+    class EmployeeRepository {
+        + findByEmail(email: String): Optional<Employee>
+        + findAvailable(): List<Employee>
+    }
+
+    class AdminRepository {
+        + findByUsername(username: String): Optional<Admin>
+    }
+}
+
+' === COUCHE SERVICE ===
+package "Service" #LightGreen {
+    
+    class SimulationService {
+        - currentSimulatedTime: LocalDateTime
+        - isRunning: boolean
+        - speedMultiplier: double
+        --
+        + start(): void
+        + stop(): void
+        + reset(): void
+        + tick(): void
+        - updateContainers(): void
+        - updateRoutes(): void
+        - activateScheduledRoute(route: Route): void
+        - processRouteStops(route: Route): void
+        - completeRoute(route: Route): void
+    }
+
+    class RouteRecommendationService {
+        + generateRecommendations(municipality: String): RouteRecommendation
+        - selectContainersForRoute(containers: List, vehicle: Vehicle): List
+        - createRoute(vehicle: Vehicle, containers: List, employees: List): Route
+        - createRouteStops(containers: List, startTime: LocalDateTime): List<RouteStop>
+        - calculateDistance(lat1, lon1, lat2, lon2): double
+    }
+
+    class OptimizationService {
+        + optimizeRoute(containerIds: List<String>): Route
+    }
+}
+
+' === COUCHE CONTROLLER ===
+package "Controller" #LightPink {
+    
+    class RouteController <<@RestController>> {
+        + getAllRoutes(municipality: String): List<Route>
+        + createManualRoute(data: Map): Route
+        + recommendRoutes(municipality: String): RouteRecommendation
+        + deleteRoute(id: String): void
+    }
+
+    class ContainerController <<@RestController>> {
+        + getAllContainers(municipality: String): List<WasteContainer>
+        + createContainer(container: WasteContainer): WasteContainer
+        + updateContainer(id: String, container: WasteContainer): WasteContainer
+        + deleteContainer(id: String): void
+    }
+
+    class AdminController <<@RestController>> {
+        + login(credentials: Map): Admin
+    }
+
+    class SimulationController <<@RestController>> {
+        + start(): void
+        + stop(): void
+        + reset(): void
+        + getStatus(): SimulationStatus
+        + setSpeed(speed: double): void
+    }
+}
+
+' === RELATIONS ===
+Route "1" *-- "0..*" RouteStop
+Route --> Vehicle
+Route --> Employee
+Route --> WasteContainer
+WasteContainer --> WasteType
+Vehicle --> VehicleStatus
+
+JAXBRepository <|.. RouteRepository
+JAXBRepository <|.. ContainerRepository
+JAXBRepository <|.. VehicleRepository
+JAXBRepository <|.. EmployeeRepository
+JAXBRepository <|.. AdminRepository
+
+RouteController --> RouteRepository
+RouteController --> RouteRecommendationService
+ContainerController --> ContainerRepository
+SimulationController --> SimulationService
+SimulationService --> RouteRepository
+SimulationService --> ContainerRepository
+SimulationService --> VehicleRepository
+SimulationService --> EmployeeRepository
+RouteRecommendationService --> ContainerRepository
+RouteRecommendationService --> VehicleRepository
+RouteRecommendationService --> EmployeeRepository
+
+@enduml

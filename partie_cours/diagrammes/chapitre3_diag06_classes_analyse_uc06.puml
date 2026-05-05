@@ -1,0 +1,242 @@
+@startuml classes_analyse_uc06
+title Diagramme de Classes d'Analyse\nUC06 : Créer une Tournée Manuelle
+
+' Configuration
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 10
+skinparam classFontSize 11
+skinparam linetype ortho
+skinparam stereotypeCBackgroundColor<<boundary>> #E3F2FD
+skinparam stereotypeCBackgroundColor<<control>> #FFF3E0
+skinparam stereotypeCBackgroundColor<<entity>> #E8F5E9
+
+' ==========================================
+' CLASSE BOUNDARY
+' ==========================================
+
+package "Couche Présentation" <<Rectangle>> {
+  class InterfaceCreationTournee <<boundary>> {
+    - conteneursSelectionnes : List<String>
+    - vehiculeChoisi : String
+    - employesChoisis : List<String>
+    - poidsTotal : double
+    - isCapacityValid : boolean
+    __
+    + afficherCarte() : void
+    + afficherListeVehicules() : void
+    + afficherListeEmployes() : void
+    + selectionnerConteneur(id) : void
+    + validerSelection() : boolean
+    + envoyerCreation() : Route
+    + afficherResultat(success, message) : void
+    + afficherErreur(message) : void
+  }
+}
+
+' ==========================================
+' CLASSES CONTROL
+' ==========================================
+
+package "Couche Métier" <<Rectangle>> {
+  class OptimisateurTournees <<control>> {
+    __
+    + creerTourneeManuelle(vehicleId, containerIds, employeeIds) : Route
+    + calculerPoidsTotal(containers) : double
+    + validerCapacite(poids, vehicle) : boolean
+    + genererRouteStops(containers) : List<RouteStop>
+    + optimiserOrdre(stops) : List<RouteStop>
+    + calculerDureeTotale(stops) : int
+    + calculerCO2Economise(nbContainers) : double
+    + creerRoute() : Route
+    + coordonnerVerrouillage() : void
+  }
+
+  class CalculateurDistance <<control>> {
+    - RAYON_TERRE_KM : double = 6371.0
+    __
+    + calculerDistance(lat1, lon1, lat2, lon2) : double
+    - toRadians(degrees) : double
+  }
+
+  class GestionnaireRessources <<control>> {
+    __
+    + verifierDisponibiliteVehicule(id) : boolean
+    + verifierDisponibiliteEmployes(ids) : boolean
+    + verrouillerVehicule(id) : void
+    + verrouillerEmployes(ids) : void
+    + libererRessources(vehicleId, employeeIds) : void
+  }
+}
+
+' ==========================================
+' CLASSES ENTITY - Modèles
+' ==========================================
+
+package "Couche Entités" <<Rectangle>> {
+  class WasteContainer <<entity>> {
+    - id : String
+    - latitude : double
+    - longitude : double
+    - fillLevel : double
+    - capacity : double
+    - type : ContainerType
+    - municipality : String
+    __
+    + getPoidsEstime() : double
+  }
+
+  class Vehicle <<entity>> {
+    - id : String
+    - name : String
+    - capacity : double
+    - status : VehicleStatus
+    - municipality : String
+    __
+    + setStatus(status) : void
+    + isAvailable() : boolean
+  }
+
+  class Employee <<entity>> {
+    - id : String
+    - name : String
+    - role : EmployeeRole
+    - status : EmployeeStatus
+    - municipality : String
+    __
+    + setStatus(status) : void
+    + isAvailable() : boolean
+  }
+
+  class Route <<entity>> {
+    - id : String
+    - assignedVehicleId : String
+    - containerIds : List<String>
+    - assignedEmployeeIds : List<String>
+    - status : RouteStatus
+    - startTime : LocalDateTime
+    - estimatedDuration : int
+    - co2Saved : double
+    - municipality : String
+    __
+    + addRouteStop(stop) : void
+    + getTotalStops() : int
+  }
+
+  class RouteStop <<entity>> {
+    - containerId : String
+    - latitude : double
+    - longitude : double
+    - completed : boolean
+    - estimatedArrival : LocalDateTime
+    __
+    + setCompleted(completed) : void
+  }
+}
+
+' ==========================================
+' CLASSES ENTITY - Repositories
+' ==========================================
+
+package "Couche Persistance" <<Rectangle>> {
+  interface ContainerRepository <<entity>> {
+    + findAll() : List<WasteContainer>
+    + findById(id) : WasteContainer
+    + findByIds(ids) : List<WasteContainer>
+  }
+
+  interface VehicleRepository <<entity>> {
+    + findAll() : List<Vehicle>
+    + findById(id) : Vehicle
+    + findByStatus(status) : List<Vehicle>
+    + save(vehicle) : void
+  }
+
+  interface EmployeeRepository <<entity>> {
+    + findAll() : List<Employee>
+    + findById(id) : Employee
+    + findByStatus(status) : List<Employee>
+    + saveAll(employees) : void
+  }
+
+  interface RouteRepository <<entity>> {
+    + findAll() : List<Route>
+    + save(route) : Route
+    + findById(id) : Route
+  }
+}
+
+' ==========================================
+' RELATIONS
+' ==========================================
+
+' Boundary -> Control
+InterfaceCreationTournee ..> OptimisateurTournees : <<utilise>>
+
+' Control -> Control
+OptimisateurTournees ..> GestionnaireRessources : <<délègue>>
+OptimisateurTournees ..> CalculateurDistance : <<utilise>>
+
+' Control -> Repositories
+OptimisateurTournees ..> ContainerRepository : <<accède>>
+OptimisateurTournees ..> RouteRepository : <<sauvegarde>>
+GestionnaireRessources ..> VehicleRepository : <<accède>>
+GestionnaireRessources ..> EmployeeRepository : <<accède>>
+
+' Control -> Entity (création/modification)
+OptimisateurTournees ..> Route : <<crée>>
+GestionnaireRessources ..> Vehicle : <<modifie>>
+GestionnaireRessources ..> Employee : <<modifie>>
+
+' Entity Associations
+Route "1" *-down- "*" RouteStop : contient >
+Route "1" -right-> "1" Vehicle : assigné à >
+Route "1" -left-> "1..*" Employee : assigné à >
+Route "1" --> "*" WasteContainer : collecte >
+
+' ==========================================
+' NOTES
+' ==========================================
+
+note as N1
+  **Pattern BCE (Jacobson)**
+  
+  • **Boundary** : Interface utilisateur (React)
+  • **Control** : Logique métier (Spring Boot)
+  • **Entity** : Données persistantes (JAXB/XML)
+  
+  **Flux UC06 :**
+  1. Sélection conteneurs + véhicule + employés
+  2. Validation capacité
+  3. Génération RouteStops optimisés
+  4. Verrouillage ressources
+  5. Sauvegarde Route
+end note
+
+note right of CalculateurDistance
+  Formule de Haversine
+  pour distance géodésique
+end note
+
+note right of GestionnaireRessources
+  Transaction atomique :
+  Verrouillage véhicule
+  + employés
+end note
+
+note bottom of Route
+  Clé : UUID
+  Stockage : routes.xml
+end note
+
+' ==========================================
+' LÉGENDE
+' ==========================================
+
+legend bottom
+  |= Stéréotype |= Couleur |= Rôle UC06 |
+  | <<boundary>> | <#E3F2FD> | Interface création tournée |
+  | <<control>> | <#FFF3E0> | Orchestration, calculs, gestion ressources |
+  | <<entity>> | <#E8F5E9> | Modèles et persistance |
+end legend
+
+@enduml

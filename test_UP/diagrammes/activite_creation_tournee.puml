@@ -1,0 +1,103 @@
+@startuml activite_creation_tournee
+!theme plain
+skinparam activityShape octagon
+
+title Diagramme d'Activités - Création d'une Tournée
+
+start
+
+:Accéder à la page Optimisation;
+
+fork
+    :Charger conteneurs (fillLevel > 50%);
+fork again
+    :Charger véhicules disponibles;
+fork again
+    :Charger employés disponibles;
+end fork
+
+:Afficher les ressources;
+
+repeat
+    :Sélectionner des conteneurs;
+    
+    if (Au moins un conteneur sélectionné?) then (Oui)
+        :Mettre à jour la sélection;
+    else (Non)
+        :Afficher message d'information;
+    endif
+    
+repeat while (Continuer à sélectionner?) is (Oui)
+
+:Sélectionner un véhicule;
+
+if (Véhicule disponible?) then (Oui)
+    :Vérifier capacité vs volume conteneurs;
+    
+    if (Capacité suffisante?) then (Oui)
+        :Véhicule validé;
+    else (Non)
+        :Afficher alerte capacité dépassée;
+        stop
+    endif
+else (Non)
+    :Afficher "Aucun véhicule disponible";
+    stop
+endif
+
+:Sélectionner 2 employés;
+
+if (2 employés sélectionnés?) then (Oui)
+    :Employés validés;
+else (Non)
+    :Désactiver bouton confirmation;
+    :Afficher "2 employés requis";
+    stop
+endif
+
+:Cliquer "Confirmer & Démarrer";
+
+:Afficher modale de planification;
+
+switch (Option de démarrage?)
+case (Maintenant)
+    :scheduledStartTime = null;
+    :status = ACTIVE;
+case (+1h / +2h)
+    :Calculer scheduledStartTime;
+    :status = SCHEDULED;
+case (Personnalisé)
+    :Saisir heure personnalisée;
+    :Valider format;
+    :status = SCHEDULED;
+endswitch
+
+:Confirmer la planification;
+
+:Générer ID unique (R-xxxxxx);
+
+:Créer les RouteStops;
+note right
+  Pour chaque conteneur:
+  - Calculer distance
+  - Estimer heure d'arrivée
+  - Ajouter temps de vidage (5 min)
+end note
+
+:Calculer durée estimée totale;
+
+fork
+    :Marquer véhicule BUSY;
+fork again
+    :Marquer employés BUSY;
+end fork
+
+:Sauvegarder Route dans XML;
+
+:Afficher message de succès;
+
+:Réinitialiser les sélections;
+
+stop
+
+@enduml

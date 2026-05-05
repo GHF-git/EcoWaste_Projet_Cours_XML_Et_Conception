@@ -1,0 +1,67 @@
+@startuml etat_route
+!theme plain
+
+title Diagramme d'États - Cycle de Vie d'une Route (Tournée)
+
+[*] --> PLANNED : création initiale
+
+state PLANNED {
+    [*] --> EnAttente
+    EnAttente : Route créée mais non planifiée
+    EnAttente : Ressources non réservées
+}
+
+PLANNED --> SCHEDULED : planifier(scheduledStartTime)
+note right of SCHEDULED
+  Ressources marquées BUSY
+  Attente de l'heure de départ
+end note
+
+state SCHEDULED {
+    [*] --> Planifiee
+    Planifiee : Heure de départ définie
+    Planifiee : Véhicule et employés réservés
+    
+    Planifiee --> AnnuleeAvantDepart : annuler()\n[plus de 5 min avant départ]
+}
+
+SCHEDULED --> ACTIVE : démarrer()\n[heure >= scheduledStartTime]
+note right of ACTIVE
+  SimulationService active
+  automatiquement à l'heure prévue
+end note
+
+state AnnuleeAvantDepart {
+    [*] --> Liberee
+    Liberee : Ressources libérées
+}
+AnnuleeAvantDepart --> [*]
+
+state ACTIVE {
+    [*] --> EnCours
+    EnCours : Collecte en cours
+    EnCours : currentStopIndex s'incrémente
+    
+    EnCours --> ArretSuivant : progresser()
+    ArretSuivant --> EnCours : [encore des arrêts]
+    ArretSuivant --> Termine : [dernier arrêt terminé]
+}
+
+ACTIVE --> COMPLETED : terminer()
+
+state COMPLETED {
+    [*] --> Fini
+    Fini : Toutes les collectes effectuées
+    Fini : Ressources libérées
+    Fini : Statistiques calculées
+    Fini --> [*]
+}
+
+note bottom of COMPLETED
+  - Véhicule → AVAILABLE
+  - Employés → AVAILABLE
+  - Conteneurs → fillLevel = 0
+  - CO2 émis/économisé calculé
+end note
+
+@enduml

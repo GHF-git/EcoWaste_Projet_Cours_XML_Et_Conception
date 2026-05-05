@@ -1,0 +1,158 @@
+@startuml classes_analyse_uc01
+title Diagramme de Classes d'Analyse\nUC01 : S'authentifier
+
+' Configuration
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 11
+skinparam classFontSize 12
+skinparam stereotypeCBackgroundColor<<boundary>> #E3F2FD
+skinparam stereotypeCBackgroundColor<<control>> #FFF3E0
+skinparam stereotypeCBackgroundColor<<entity>> #E8F5E9
+
+' ==========================================
+' CLASSE BOUNDARY
+' ==========================================
+
+class InterfaceConnexion <<boundary>> {
+  - username : String
+  - password : String
+  - errorMessage : String
+  - isLoading : boolean
+  __
+  + afficherFormulaire() : void
+  + validerFormat() : boolean
+  + envoyerCredentials() : void
+  + afficherErreur(message : String) : void
+  + redirigerSelonRole(role : String) : void
+}
+
+' ==========================================
+' CLASSES CONTROL
+' ==========================================
+
+class GestionnaireAuthentification <<control>> {
+  __
+  + authentifier(username : String, password : String) : AuthResult
+  + identifierRole(username : String) : String
+  + creerSession(userId : String, role : String) : Session
+  + stockerSession(session : Session) : void
+}
+
+class ValidateurCredentials <<control>> {
+  __
+  + valider(username : String, password : String) : boolean
+  + rechercherCorrespondance(username : String, password : String) : Employee
+  + verifierStatut(employee : Employee) : boolean
+}
+
+' ==========================================
+' CLASSES ENTITY
+' ==========================================
+
+class Employee <<entity>> {
+  - id : String
+  - name : String
+  - password : String
+  - role : String
+  - status : String
+  - email : String
+  - phone : String
+  - municipality : String
+  __
+  + getId() : String
+  + getName() : String
+  + getPassword() : String
+  + getRole() : String
+  + getStatus() : String
+}
+
+class Session <<entity>> {
+  - userId : String
+  - role : String
+  - timestamp : LocalDateTime
+  - municipality : String
+  - driverId : String
+  __
+  + isValid() : boolean
+  + getRole() : String
+  + getUserId() : String
+}
+
+interface EmployeeRepository <<entity>> {
+  + findAll() : List<Employee>
+  + findById(id : String) : Employee
+  + findByName(name : String) : Employee
+}
+
+' ==========================================
+' TYPE DE RETOUR
+' ==========================================
+
+class AuthResult {
+  - success : boolean
+  - role : String
+  - message : String
+  __
+  + isSuccess() : boolean
+  + getRole() : String
+  + getMessage() : String
+}
+
+' ==========================================
+' RELATIONS
+' ==========================================
+
+InterfaceConnexion ..> GestionnaireAuthentification : <<utilise>>
+GestionnaireAuthentification ..> ValidateurCredentials : <<utilise>>
+GestionnaireAuthentification ..> Session : <<crée>>
+GestionnaireAuthentification ..> AuthResult : <<retourne>>
+ValidateurCredentials ..> EmployeeRepository : <<accède>>
+ValidateurCredentials ..> Employee : <<recherche>>
+
+' ==========================================
+' NOTES
+' ==========================================
+
+note as N1
+  **Pattern Boundary-Control-Entity (Jacobson)**
+  
+  • Boundary : Interface avec l'acteur
+  • Control : Logique métier et orchestration
+  • Entity : Données persistantes
+  
+  **Flux :**
+  Acteur → Boundary → Control → Entity
+end note
+
+note right of InterfaceConnexion
+  Implémentation : LoginPage.tsx
+  (React Frontend)
+end note
+
+note right of GestionnaireAuthentification
+  Orchestration du processus
+  d'authentification complet
+end note
+
+note right of Employee
+  Persistance : employees.xml
+  via JAXB
+end note
+
+note right of Session
+  Stockage : localStorage
+  (navigateur)
+end note
+
+' ==========================================
+' LÉGENDE
+' ==========================================
+
+legend bottom
+  |= Stéréotype |= Couleur |= Rôle dans UC01 |
+  | <<boundary>> | <#E3F2FD> | Formulaire de connexion |
+  | <<control>> | <#FFF3E0> | Validation et orchestration |
+  | <<entity>> | <#E8F5E9> | Données utilisateur et session |
+end legend
+
+@enduml

@@ -1,0 +1,87 @@
+@startuml deploiement
+!theme plain
+skinparam nodeStyle rectangle
+
+title Diagramme de Déploiement - EcoWaste Manager
+
+' === POSTES CLIENTS ===
+node "Poste Administrateur" as AdminPC {
+    artifact "Navigateur Web" as AdminBrowser {
+        component [React App\n(Admin Dashboard)] as AdminApp
+    }
+}
+
+node "Poste Chauffeur" as DriverPC {
+    artifact "Navigateur Web" as DriverBrowser {
+        component [React App\n(Driver Dashboard)] as DriverApp
+    }
+}
+
+node "Appareil Citoyen" as CitizenDevice {
+    artifact "Navigateur Web" as CitizenBrowser {
+        component [React App\n(Citizen Portal)] as CitizenApp
+    }
+}
+
+' === SERVEUR APPLICATION ===
+node "Serveur Application" as AppServer {
+    
+    artifact "Vite Dev Server" as ViteServer {
+        component [Frontend Bundle\n(React + TypeScript)] as Frontend
+        note right of Frontend
+            Port: 5173
+            Proxy vers 8080
+        end note
+    }
+    
+    artifact "Spring Boot" as SpringBoot {
+        component [Backend API\n(REST Controllers)] as Backend
+        component [JAXB\n(Sérialisation XML)] as JAXB
+        note right of Backend
+            Port: 8080
+            API REST JSON
+        end note
+    }
+}
+
+' === STOCKAGE ===
+database "Système de Fichiers" as FileSystem {
+    folder "backend/data/" as DataFolder {
+        file "containers.xml" as ContainersFile
+        file "vehicles.xml" as VehiclesFile
+        file "employees.xml" as EmployeesFile
+        file "routes.xml" as RoutesFile
+        file "reports.xml" as ReportsFile
+        file "admins.xml" as AdminsFile
+        file "municipality_settings.xml" as SettingsFile
+    }
+}
+
+' === CONNEXIONS ===
+AdminApp --> Frontend : HTTP
+DriverApp --> Frontend : HTTP
+CitizenApp --> Frontend : HTTP
+
+Frontend --> Backend : HTTP/REST\n(Proxy /api)
+
+JAXB --> DataFolder : Lecture/Écriture\nXML
+
+' === CONFIGURATION ===
+note bottom of AppServer
+    Configuration requise:
+    - JDK 17+
+    - Node.js 18+
+    - Maven 3.8+
+    
+    Démarrage:
+    - Backend: mvn spring-boot:run
+    - Frontend: npm run dev
+end note
+
+' === PROTOCOLES ===
+note "HTTPS (production)\nHTTP (développement)" as ProtocolNote
+AdminBrowser .. ProtocolNote
+DriverBrowser .. ProtocolNote
+CitizenBrowser .. ProtocolNote
+
+@enduml

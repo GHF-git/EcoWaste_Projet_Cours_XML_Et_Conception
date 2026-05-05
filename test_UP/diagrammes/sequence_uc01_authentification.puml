@@ -1,0 +1,76 @@
+@startuml sequence_uc01_authentification
+!theme plain
+skinparam sequenceMessageAlign center
+
+title Diagramme de Séquence - UC01: S'authentifier
+
+actor "Utilisateur" as User
+boundary "LoginPage" as LP
+control "AdminController" as AC
+control "EmployeeController" as EC
+entity "Admin" as Admin
+entity "Employee" as Emp
+database "admins.xml" as DB1
+database "employees.xml" as DB2
+
+== Scénario Principal: Authentification Administrateur ==
+
+User -> LP : accéder à /login
+activate LP
+LP --> User : afficher formulaire
+
+User -> LP : saisir(username, password)
+User -> LP : cliquer "Se connecter"
+
+LP -> AC : POST /api/admins/login\n{username, password}
+activate AC
+
+AC -> DB1 : findByUsername(username)
+activate DB1
+DB1 --> AC : Admin
+deactivate DB1
+
+alt Identifiants valides
+    AC -> AC : vérifier mot de passe
+    AC --> LP : 200 OK {admin}
+    deactivate AC
+    LP -> LP : stocker session\n(currentMunicipality)
+    LP --> User : rediriger vers /dashboard
+else Identifiants invalides
+    AC --> LP : 401 Unauthorized
+    LP --> User : afficher "Identifiants invalides"
+end
+
+deactivate LP
+
+== Scénario Alternatif: Authentification Chauffeur ==
+
+User -> LP : accéder à /login
+activate LP
+LP --> User : afficher formulaire
+
+User -> LP : saisir(email, password)
+User -> LP : cliquer "Se connecter"
+
+LP -> EC : POST /api/employees/login\n{email, password}
+activate EC
+
+EC -> DB2 : findByEmail(email)
+activate DB2
+DB2 --> EC : Employee
+deactivate DB2
+
+alt Identifiants valides
+    EC -> EC : vérifier mot de passe
+    EC --> LP : 200 OK {employee}
+    deactivate EC
+    LP -> LP : stocker session\n(employeeId, role)
+    LP --> User : rediriger vers /driver
+else Identifiants invalides
+    EC --> LP : 401 Unauthorized
+    LP --> User : afficher "Identifiants invalides"
+end
+
+deactivate LP
+
+@enduml

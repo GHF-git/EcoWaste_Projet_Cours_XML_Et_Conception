@@ -1,0 +1,100 @@
+@startuml composants
+!theme plain
+skinparam componentStyle uml2
+
+title Diagramme de Composants - EcoWaste Manager
+
+' === FRONTEND ===
+package "Frontend (React)" {
+    
+    component [Pages] as Pages {
+        portin " " as PagesIn
+    }
+    
+    component [Components] as Components
+    
+    component [Services/API] as APIService {
+        portout " " as APIOut
+    }
+    
+    component [Contexts] as Contexts
+    
+    component [i18n] as I18n
+    
+    Pages --> Components : utilise
+    Pages --> APIService : appelle
+    Pages --> Contexts : consomme
+    Pages --> I18n : traduit
+}
+
+' === BACKEND ===
+package "Backend (Spring Boot)" {
+    
+    component [Controllers] as Controllers {
+        portin " " as ControllersIn
+    }
+    
+    component [Services] as Services
+    
+    component [Repositories] as Repos
+    
+    component [Models] as Models
+    
+    component [Config] as Config
+    
+    Controllers --> Services : délègue
+    Services --> Repos : persiste
+    Repos --> Models : manipule
+    Controllers --> Config : configure
+}
+
+' === PERSISTANCE ===
+database "Fichiers XML" as XMLFiles {
+    folder "data/" {
+        file "containers.xml" as ContainersXML
+        file "vehicles.xml" as VehiclesXML
+        file "employees.xml" as EmployeesXML
+        file "routes.xml" as RoutesXML
+        file "reports.xml" as ReportsXML
+        file "admins.xml" as AdminsXML
+    }
+}
+
+' === CONNEXIONS ===
+APIOut --> ControllersIn : HTTP/REST\n(JSON)
+
+Repos --> XMLFiles : JAXB\n(Lecture/Écriture)
+
+' === NOTES ===
+note right of Pages
+  Écrans principaux:
+  - LoginPage
+  - Dashboard
+  - RouteOptimization
+  - Containers
+  - Fleet
+  - Employees
+  - DriverDashboard
+  - CitizenPortal
+end note
+
+note right of Controllers
+  Points d'entrée API:
+  - /api/admins
+  - /api/containers
+  - /api/vehicles
+  - /api/employees
+  - /api/routes
+  - /api/reports
+  - /api/simulation
+end note
+
+note right of Services
+  Logique métier:
+  - SimulationService
+  - RouteRecommendationService
+  - OptimizationService
+  - MunicipalityService
+end note
+
+@enduml

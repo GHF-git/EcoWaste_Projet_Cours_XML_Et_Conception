@@ -1,0 +1,95 @@
+@startuml sequence_uc03_creer_tournee
+!theme plain
+skinparam sequenceMessageAlign center
+
+title Diagramme de Séquence - UC03: Créer une Tournée Manuelle
+
+actor "Administrateur" as Admin
+boundary "RouteOptimization" as RO
+control "RouteController" as RC
+control "SimulationService" as SS
+entity "Route" as Route
+entity "Vehicle" as V
+entity "Employee" as E
+database "routes.xml" as DB
+
+== Scénario Principal ==
+
+Admin -> RO : accéder à /routes
+activate RO
+RO -> RO : fetchData()
+RO --> Admin : afficher ressources disponibles
+
+Admin -> RO : sélectionner conteneurs\n(C-415f, C-8a2b, C-1c3d)
+RO -> RO : setSelectedContainerIds([...])
+RO --> Admin : mise à jour visuelle (✓)
+
+Admin -> RO : sélectionner véhicule\n(TUN-1234)
+RO -> RO : setSelectedVehicleId("...")
+RO -> RO : vérifier capacité véhicule
+RO --> Admin : véhicule sélectionné
+
+Admin -> RO : sélectionner employés\n(Leila, Fatma)
+RO -> RO : setSelectedEmployeeIds([...])
+
+alt Moins de 2 employés
+    RO --> Admin : désactiver bouton\n"2 employés requis"
+end
+
+Admin -> RO : cliquer "Confirmer & Démarrer"
+RO -> RO : setShowScheduleModal(true)
+RO --> Admin : afficher modale planification
+
+Admin -> RO : sélectionner "+1 Heure"
+RO -> RO : setScheduleOption("1h")
+
+Admin -> RO : cliquer "Confirmer"
+RO -> RC : POST /api/routes/manual\n{vehicleId, containerIds,\nemployeeIds, scheduledStartTime}
+activate RC
+
+RC -> Route : new Route()
+activate Route
+RC -> Route : setId(generateId())
+RC -> Route : setStatus("SCHEDULED")
+RC -> Route : setScheduledStartTime(...)
+RC -> RC : createRouteStops(containers)
+RC -> Route : setRouteStops(stops)
+RC -> Route : setEstimatedDuration(...)
+deactivate Route
+
+RC -> V : setStatus("IN_USE")
+RC -> E : setStatus("BUSY")
+loop pour chaque employé
+    RC -> E : setStatus("BUSY")
+end
+
+RC -> DB : save(route)
+activate DB
+DB --> RC : OK
+deactivate DB
+
+RC --> RO : 200 OK {route}
+deactivate RC
+
+RO -> RO : resetSelection()
+RO --> Admin : afficher toast "Tournée planifiée"
+
+== Activation Automatique (par SimulationService) ==
+
+SS -> SS : tick() [toutes les secondes]
+activate SS
+SS -> DB : findByStatus("SCHEDULED")
+SS -> SS : comparer scheduledStartTime\navec currentSimulatedTime
+
+alt Heure de départ atteinte
+    SS -> Route : setStatus("ACTIVE")
+    SS -> Route : setStartTime(now)
+    SS -> V : setStatus("IN_USE")
+    SS -> E : setStatus("BUSY")
+    SS -> DB : save(route)
+end
+deactivate SS
+
+deactivate RO
+
+@enduml

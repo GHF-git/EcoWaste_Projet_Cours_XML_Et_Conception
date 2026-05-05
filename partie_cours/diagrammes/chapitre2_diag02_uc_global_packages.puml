@@ -1,0 +1,146 @@
+@startuml uc_global_packages
+title Diagramme de Cas d'Utilisation avec Packages\nEcoWaste Manager
+
+' Configuration
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecaseFontSize 10
+skinparam packageFontSize 12
+
+' ==========================================
+' ACTEURS
+' ==========================================
+actor "Gestionnaire" as Manager #LightBlue
+actor "Chauffeur" as Driver #LightGreen
+actor "Citoyen" as Citizen #LightYellow
+
+' ==========================================
+' PACKAGE AUTHENTIFICATION
+' ==========================================
+package "Authentification" as PKG_AUTH #FFFFCC {
+  usecase "UC01: S'authentifier\n(Gestionnaire)" as UC01
+  usecase "UC16: S'authentifier\n(Employé)" as UC16
+}
+
+' ==========================================
+' PACKAGE GESTION DES RESSOURCES
+' ==========================================
+package "Gestion des Ressources" as PKG_RES #E3F2FD {
+  usecase "UC03: Gérer\nconteneurs" as UC03
+  usecase "UC04: Gérer\nvéhicules" as UC04
+  usecase "UC05: Gérer\nemployés" as UC05
+}
+
+' ==========================================
+' PACKAGE OPTIMISATION ET TOURNÉES
+' ==========================================
+package "Optimisation et Tournées" as PKG_ROUTE #E8F5E9 {
+  usecase "UC06: Créer tournée\nmanuelle" as UC06
+  usecase "UC07: Consulter\nrecommandations" as UC07
+  usecase "UC08: Gérer\ntournées" as UC08
+  usecase "UC15: Contrôler\nsimulation" as UC15
+}
+
+' ==========================================
+' PACKAGE CONSULTATION ET ANALYSE
+' ==========================================
+package "Consultation et Analyse" as PKG_ANALYSE #FFF3E0 {
+  usecase "UC02: Consulter\ntableau de bord" as UC02
+  usecase "UC09: Consulter\nhistorique" as UC09
+  usecase "UC10: Consulter\nstatistiques" as UC10
+}
+
+' ==========================================
+' PACKAGE IMPORT/EXPORT
+' ==========================================
+package "Import/Export" as PKG_IO #F3E5F5 {
+  usecase "UC13: Importer\nXML" as UC13
+  usecase "UC14: Exporter\nXML" as UC14
+}
+
+' ==========================================
+' PACKAGE SIGNALEMENTS
+' ==========================================
+package "Signalements" as PKG_REPORT #FFEBEE {
+  usecase "UC11: Gérer\nsignalements" as UC11
+  usecase "UC12: Configurer\nparamètres" as UC12
+}
+
+' ==========================================
+' PACKAGE PORTAIL CHAUFFEUR
+' ==========================================
+package "Portail Chauffeur" as PKG_DRIVER #C8E6C9 {
+  usecase "UC17: Consulter\ntournées assignées" as UC17
+  usecase "UC18: Suivre\nprogression" as UC18
+  usecase "UC19: Consulter\nhistorique perso" as UC19
+}
+
+' ==========================================
+' PACKAGE PORTAIL CITOYEN
+' ==========================================
+package "Portail Citoyen" as PKG_CITIZEN #FFF9C4 {
+  usecase "UC20: Consulter carte\nconteneurs" as UC20
+  usecase "UC21: Signaler\ndébordement" as UC21
+  usecase "UC22: Signaler\ndysfonctionnement" as UC22
+  usecase "UC23: Demander nouveau\nconteneur" as UC23
+  usecase "UC24: Consulter ses\nsignalements" as UC24
+  usecase "UC25: Consulter stats\ncommunautaires" as UC25
+}
+
+' ==========================================
+' RELATIONS GESTIONNAIRE
+' ==========================================
+Manager --> UC01
+Manager --> UC02
+Manager --> UC03
+Manager --> UC04
+Manager --> UC05
+Manager --> UC06
+Manager --> UC07
+Manager --> UC08
+Manager --> UC09
+Manager --> UC10
+Manager --> UC11
+Manager --> UC12
+Manager --> UC13
+Manager --> UC14
+Manager --> UC15
+
+' ==========================================
+' RELATIONS CHAUFFEUR
+' ==========================================
+Driver --> UC16
+Driver --> UC17
+Driver --> UC18
+Driver --> UC19
+
+' ==========================================
+' RELATIONS CITOYEN
+' ==========================================
+Citizen --> UC20
+Citizen --> UC21
+Citizen --> UC22
+Citizen --> UC23
+Citizen --> UC24
+Citizen --> UC25
+
+' ==========================================
+' DÉPENDANCES ENTRE PACKAGES
+' ==========================================
+PKG_RES ..> PKG_AUTH : <<dépend>>
+PKG_ROUTE ..> PKG_AUTH : <<dépend>>
+PKG_ROUTE ..> PKG_RES : <<utilise>>
+PKG_ANALYSE ..> PKG_AUTH : <<dépend>>
+PKG_IO ..> PKG_RES : <<dépend>>
+PKG_REPORT ..> PKG_AUTH : <<dépend>>
+PKG_DRIVER ..> PKG_AUTH : <<dépend>>
+
+' ==========================================
+' RELATIONS INCLUDE
+' ==========================================
+UC02 .> UC01 : <<include>>
+UC03 .> UC01 : <<include>>
+UC17 .> UC16 : <<include>>
+
+@enduml

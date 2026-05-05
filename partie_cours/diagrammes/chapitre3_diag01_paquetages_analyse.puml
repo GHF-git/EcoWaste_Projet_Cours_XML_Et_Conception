@@ -1,0 +1,91 @@
+@startuml paquetages_analyse
+title Diagramme de Paquetages d'Analyse\nEcoWaste Manager
+
+' Configuration
+skinparam packageStyle rectangle
+skinparam packageFontSize 12
+skinparam defaultFontSize 11
+skinparam packageBackgroundColor White
+skinparam ArrowColor #333333
+
+' ==========================================
+' PAQUETAGE TRANSVERSE - AUTHENTIFICATION
+' ==========================================
+package "Authentification\net Sécurité" as PKG_AUTH #E3F2FD {
+  note "Paquetage racine\n(aucune dépendance)" as N1
+}
+
+' ==========================================
+' PAQUETAGE TRANSVERSE - PERSISTANCE
+' ==========================================
+package "Import/Export\net Persistance" as PKG_PERSIST #F3E5F5 {
+  note "JAXB 4.0\nXML Files" as N2
+}
+
+' ==========================================
+' PAQUETAGES MÉTIER
+' ==========================================
+package "Gestion des\nRessources" as PKG_RESOURCES #E8F5E9 {
+  note "Conteneurs\nVéhicules\nEmployés" as N3
+}
+
+package "Optimisation\net Planification" as PKG_OPTIM #FFF3E0 {
+  note "Création routes\nRecommandations\nAlgorithmes TSP" as N4
+}
+
+package "Simulation et\nContrôle Temporel" as PKG_SIMUL #FFEBEE {
+  note "DÉMONSTRATION\npour le professeur\n(pas un acteur)" as N5
+}
+
+' ==========================================
+' PAQUETAGES PORTAILS
+' ==========================================
+package "Portail\nChauffeur" as PKG_DRIVER #C8E6C9 {
+  note "UC17-19\nTournées assignées" as N6
+}
+
+package "Portail\nCitoyen" as PKG_CITIZEN #FFF9C4 {
+  note "UC20-25\nAccès public" as N7
+}
+
+' ==========================================
+' DÉPENDANCES
+' ==========================================
+
+' Gestion des Ressources
+PKG_RESOURCES ..> PKG_AUTH : <<use>>
+PKG_RESOURCES ..> PKG_PERSIST : <<use>>
+
+' Optimisation
+PKG_OPTIM ..> PKG_AUTH : <<use>>
+PKG_OPTIM ..> PKG_RESOURCES : <<use>>
+PKG_OPTIM ..> PKG_PERSIST : <<use>>
+
+' Simulation
+PKG_SIMUL ..> PKG_RESOURCES : <<use>>
+PKG_SIMUL ..> PKG_OPTIM : <<use>>
+PKG_SIMUL ..> PKG_AUTH : <<use>>
+
+' Portail Chauffeur
+PKG_DRIVER ..> PKG_AUTH : <<use>>
+PKG_DRIVER ..> PKG_OPTIM : <<use>>
+
+' Portail Citoyen
+PKG_CITIZEN ..> PKG_RESOURCES : <<use>>
+PKG_CITIZEN ..> PKG_PERSIST : <<use>>
+
+' ==========================================
+' LÉGENDE
+' ==========================================
+legend bottom
+  |= Couleur |= Type |
+  | <#E3F2FD> | Transverse - Authentification |
+  | <#F3E5F5> | Transverse - Persistance |
+  | <#E8F5E9> | Métier - Ressources |
+  | <#FFF3E0> | Métier - Optimisation |
+  | <#FFEBEE> | Support - Simulation (DÉMO) |
+  | <#C8E6C9> | Interface - Chauffeur |
+  | <#FFF9C4> | Interface - Citoyen |
+end legend
+
+@enduml
